@@ -326,8 +326,9 @@ and the result is uploaded as `icons-1`. The delivery application is not process
 ## Release Template Automation
 
 For maintainers, the [release workflow](.github/workflows/release-assets.yml)
-builds two template ZIPs on macOS and attaches them whenever a GitHub release
-is published, including prereleases:
+builds two template ZIPs on macOS and attaches them—along with the
+`generateIcons` script—whenever a GitHub release is published, including
+prereleases:
 
 | Archive | AIR compatibility | Splash image sets |
 | --- | --- | --- |

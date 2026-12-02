@@ -75,3 +75,29 @@ jobs:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           ARCHIVE: ${{ matrix.archive }}
         run: gh release upload "$RELEASE_TAG" "$ARCHIVE"
+
+  script:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Validate generator script
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s generateIcons
+          test -x generateIcons
+          bash -n generateIcons
+
+      - name: Attach script to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$RELEASE_TAG" generateIcons
