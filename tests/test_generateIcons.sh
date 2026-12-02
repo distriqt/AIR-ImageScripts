@@ -71,6 +71,47 @@ if [[ "${OSTYPE}" == "darwin"* ]]; then
         || fail "Expected fallback launch image to have an opaque background; alpha mean was ${alpha_mean}"
 fi
 
+# Verify Android adaptive icon 18dp margin across all densities using full-bleed foreground/monochrome layers
+ADAPTIVE_OUTPUT_DIR="${TEMP_ROOT}/adaptive output"
+mkdir -p "$ADAPTIVE_OUTPUT_DIR"
+magick -size 1024x1024 xc:#ff0000 "${SOURCE_DIR}/fullbleed-foreground.png"
+magick -size 1024x1024 xc:#ffffff "${SOURCE_DIR}/fullbleed-monochrome.png"
+magick -size 1024x1024 xc:#0000ff "${SOURCE_DIR}/fullbleed-background.png"
+if ! bash "$GENERATOR" \
+    --source "$SOURCE_DIR" \
+    --output "$ADAPTIVE_OUTPUT_DIR" \
+    --foreground "fullbleed-foreground.png" \
+    --monochrome "fullbleed-monochrome.png" \
+    --background "fullbleed-background.png" \
+    --launch "launch.png" >"${TEMP_ROOT}/adaptive.log" 2>&1; then
+    cat "${TEMP_ROOT}/adaptive.log" >&2
+    fail "generateIcons failed for adaptive margin test"
+fi
+for spec in \
+    "mdpi:48:108:72:18" \
+    "hdpi:72:162:108:27" \
+    "xhdpi:96:216:144:36" \
+    "xxhdpi:144:324:216:54" \
+    "xxxhdpi:192:432:288:72"; do
+    IFS=':' read -r density legacy_size canvas_size inner_size margin <<< "$spec"
+    density_dir="${ADAPTIVE_OUTPUT_DIR}/res/mipmap-${density}"
+    expected_trim="${inner_size}x${inner_size}+${margin}+${margin}"
+
+    assert_dimensions "${density_dir}/icon.png" "${legacy_size}x${legacy_size}"
+    assert_dimensions "${density_dir}/icon_background.png" "${canvas_size}x${canvas_size}"
+    bg_alpha=$(magick "${density_dir}/icon_background.png" -alpha extract -format '%[fx:mean]' info:)
+    awk -v mean="$bg_alpha" 'BEGIN { exit !(mean > 0.99) }' \
+        || fail "Expected ${density} background to fill canvas without margin; alpha mean was ${bg_alpha}"
+
+    for layer in icon_foreground.png icon_monochrome.png; do
+        layer_path="${density_dir}/${layer}"
+        assert_dimensions "$layer_path" "${canvas_size}x${canvas_size}"
+        actual_trim=$(magick "$layer_path" -alpha extract -format '%@' info:)
+        [ "$actual_trim" = "$expected_trim" ] \
+            || fail "Expected ${density}/${layer} content bounds ${expected_trim}; got ${actual_trim}"
+    done
+done
+
 run_generator "${TEMP_ROOT}/supplied-launch.log" --launch "launch.png"
 
 if ! grep -q "using supplied launch image" "${TEMP_ROOT}/supplied-launch.log"; then
