@@ -31,7 +31,7 @@ Download the `generateIcons` script from the [releases](https://github.com/distr
 Alternatively you can run the script directly if you require using curl:
 
 ```bash
-/bin/bash -c "$(curl -fsSL https://github.com/distriqt/AIR-ImageScripts/releases/download/v2.0/generateIcons)"
+/bin/bash -c "$(curl -fsSL https://github.com/distriqt/AIR-ImageScripts/releases/latest/download/generateIcons)"
 ```
 
 
