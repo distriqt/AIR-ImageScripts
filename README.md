@@ -133,6 +133,28 @@ Creates an icon like:
 
 
 
+### Android Adaptive Icon Margin & Safe Zone
+
+Android adaptive icons use a **108dp × 108dp** layer canvas where only the inner **72dp × 72dp** area is visible after the launcher applies its mask (circle, squircle, rounded square, etc.). The outer **18dp** on every side is a bleed/margin area reserved for masking and parallax/scroll animations, and the inner **66dp** diameter circle is the safe zone guaranteed never to be clipped by any OEM mask:
+
+![Android adaptive icon safe area and 18dp bleed](images/icon-safe-area.jpg)
+
+When generating Android adaptive resources, `generateIcons` handles the 18dp margin automatically:
+
+- **`icon-foreground.png` and `icon-monochrome.png`**: Author these at full visible icon framing (matching iOS and legacy icons)—do **not** pre-pad them with the 18dp Android bleed. The script automatically scales them to fit the inner **72dp × 72dp** visible area and centers them on the **108dp × 108dp** canvas with a transparent **18dp** margin on all four sides. Keep essential artwork within the central circular safe zone (~66dp of the 72dp visible area, or roughly an 8–10% inset on a 1024×1024 source image) to avoid corner clipping under circular masks.
+- **`icon-background.png`**: Should fill the entire image edge-to-edge. It is scaled to fill the full **108dp × 108dp** canvas—including the 18dp bleed area—so launcher animations never expose empty edges.
+- **Legacy `icon.png` / `icon_round.png`**: Generated at the standard **48dp × 48dp** size without the 18dp adaptive bleed.
+
+| Density | Layer Canvas (`108dp`) | Foreground / Monochrome Area (`72dp`) | Margin (`18dp` per side) |
+| --- | --- | --- | --- |
+| `mdpi` | `108 × 108 px` | `72 × 72 px` | `18 px` |
+| `hdpi` | `162 × 162 px` | `108 × 108 px` | `27 px` |
+| `xhdpi` | `216 × 216 px` | `144 × 144 px` | `36 px` |
+| `xxhdpi` | `324 × 324 px` | `216 × 216 px` | `54 px` |
+| `xxxhdpi` | `432 × 432 px` | `288 × 288 px` | `72 px` |
+
+
+
 ### Launch
 
 The script will generate a launch screen for you by centering the foreground icon over the background.
