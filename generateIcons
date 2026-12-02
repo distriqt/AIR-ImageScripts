@@ -545,13 +545,16 @@ generate_resource() {
     local size=$5
     local scale=$6
     
-    local scale_size=$(echo "$size * $scale" | bc)
-    local output_file="${output_dir}/drawable-${prefix}/icon.png"
+    # Android adaptive icon layers are 108dp x 108dp (2.25x the 48dp legacy icon)
+    # with an 18dp margin on each side around the 72dp x 72dp visible viewport.
+    local scale_size=$(echo "($size * $scale) / 1" | bc)
+    local margin=$((scale_size * 18 / 108))
+    local foreground_size=$((scale_size - 2 * margin))
     mkdir -p "${output_dir}" 2>/dev/null
     
-    $CONVERT "${foreground}" -resize ${scale_size}x${scale_size}^ "${output_dir}/icon_foreground.png"
-    $CONVERT "${background}" -resize ${scale_size}x${scale_size}^ "${output_dir}/icon_background.png"
-    $CONVERT "${monochrome}" -resize ${scale_size}x${scale_size}^ "${output_dir}/icon_monochrome.png"
+    $CONVERT "${foreground}" -resize "${foreground_size}x${foreground_size}" -gravity center -extent "${scale_size}x${scale_size}" "${output_dir}/icon_foreground.png"
+    $CONVERT "${background}" -resize "${scale_size}x${scale_size}^" -gravity center -extent "${scale_size}x${scale_size}" "${output_dir}/icon_background.png"
+    $CONVERT "${monochrome}" -resize "${foreground_size}x${foreground_size}" -gravity center -extent "${scale_size}x${scale_size}" "${output_dir}/icon_monochrome.png"
 
     magick composite -gravity "center" -geometry "+0+0" "${foreground}" "${background}" miff:- | magick miff:- -resize ${size}x${size} "${output_dir}/icon.png"
     

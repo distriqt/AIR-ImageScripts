@@ -115,9 +115,9 @@ icon-dark.png
 
 These four base images are used to construct the icons for each of the platforms:
 
-- `icon-foreground.png` should be a transparent icon with no background which will be layered over the background and centered on the launch image
-- `icon-background.png` should be a filled image which constitutes the background of adaptive icons and the launch image (generally a solid colour)
-- `icon-monochrome.png` similar to the foreground icon except this should be monochrome and will be tinted by the OS to colour match the user's theme
+- `icon-foreground.png` should be a transparent icon with no background which will be layered over the background and centered on the launch image. For Android adaptive icons, the required 18dp outer margin is applied automatically (fitting the image into the 72dp visible viewport centered within the 108dp layer canvas).
+- `icon-background.png` should be a filled image which constitutes the background of adaptive icons (filling the full 108dp layer canvas) and the launch image (generally a solid colour)
+- `icon-monochrome.png` similar to the foreground icon except this should be monochrome and will be tinted by the OS to colour match the user's theme. For Android adaptive icons, the same 18dp outer margin is applied automatically.
 - `icon-dark.png`: a specific dark image to be used as the dark icon on iOS 
 
 ### Example Icons
