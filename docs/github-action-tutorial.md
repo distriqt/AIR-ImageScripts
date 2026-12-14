@@ -112,7 +112,7 @@ When packaging for iOS with `adt`, make sure `Assets.car`, `LaunchScreen.storybo
 
 ### Android Adaptive Resources
 
-Inside `<android>`:
+Add `<resdir>res</resdir>` to your application descriptor at the same level as `<android>` (outside the `<android>` node; see [Custom Resources](https://airsdk.dev/docs/tutorials/platform/android/custom-resources) for details).
 
 ```xml
 <resdir>res</resdir>

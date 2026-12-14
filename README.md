@@ -294,7 +294,7 @@ Add the following to your iOS info additions for launch storyboard support:
 
 #### Android
 
-Add the following to your app descriptor to specify the android resources:
+Add `<resdir>res</resdir>` to your application descriptor at the same level as `<android>` (outside the `<android>` node; see [Custom Resources](https://airsdk.dev/docs/tutorials/platform/android/custom-resources) for details).
 
 ```xml
 <resdir>res</resdir>
