@@ -284,16 +284,13 @@ if [ ! -d "${OUTPUTDIR}" ]; then
     show_usage 
 fi
 
-TMPDIR=${WORKINGDIR}/.air-icon-generation-tmp
-if [ -d "${TMPDIR}" ]; then 
-    rm -Rf "${TMPDIR}"
-fi
-mkdir "${TMPDIR}" 2>/dev/null
+GEN_TMPDIR=$(mktemp -d "${TMPDIR:-/tmp}/air-icon-generation.XXXXXX")
+trap 'rm -rf "${GEN_TMPDIR}"' EXIT
 
-ICON=${TMPDIR}/icon.png
-ICON_BACKGROUND=${TMPDIR}/icon-background.png
+ICON=${GEN_TMPDIR}/icon.png
+ICON_BACKGROUND=${GEN_TMPDIR}/icon-background.png
 BACKGROUND_COLOR=${FILL_COLOUR}
-ICON_MONOCHROME=${TMPDIR}/icon-monochrome.png
+ICON_MONOCHROME=${GEN_TMPDIR}/icon-monochrome.png
 
 mkdir -p "${ASSETSSRCDIR}"  2>/dev/null
 download_assets "${ASSETSDIR}" || exit 1
@@ -347,6 +344,7 @@ fi
 
 if [ -n "$ICON_DARK" ] && [ ! -f "$ICON_DARK" ]; then 
     echo "  icon-dark: creating from layers"
+    ICON_DARK="${GEN_TMPDIR}/icon-dark.png"
     layer_images "${ICON_FOREGROUND}" "${ICON_BACKGROUND}" "${ICON_DARK}" 
 else 
     echo "  icon-dark: $ICON_DARK"
@@ -500,7 +498,7 @@ generate_ios_assets_car \
     "${ICON_ALT}" \
     "${LAUNCH}" \
     "${OUTPUTDIR}" \
-    "${TMPDIR}" \
+    "${GEN_TMPDIR}" \
     "${ASSETSWORKING}" || {
         if [[ "$OSTYPE" == "darwin"* ]]; then
             echo "Error: iOS asset generation failed" >&2
@@ -527,14 +525,14 @@ generate_circular_icon() {
     local center_radius=$(echo "${center} + ${radius}" | bc)
 
     # Create a circular mask of the appropriate size with the reduced radius
-    magick -size ${size}x${size} xc:black -fill white -draw "circle ${center},${center} ${center},${center_radius}" "${TMPDIR}/circle_mask.png"
+    magick -size ${size}x${size} xc:black -fill white -draw "circle ${center},${center} ${center},${center_radius}" "${GEN_TMPDIR}/circle_mask.png"
     
     # Apply the mask to create a circular icon
-    magick "$input" -resize ${size}x${size} "${TMPDIR}/temp_resize.png"
-    magick "${TMPDIR}/temp_resize.png" "${TMPDIR}/circle_mask.png" -alpha Off -compose CopyOpacity -composite "$output"
+    magick "$input" -resize ${size}x${size} "${GEN_TMPDIR}/temp_resize.png"
+    magick "${GEN_TMPDIR}/temp_resize.png" "${GEN_TMPDIR}/circle_mask.png" -alpha Off -compose CopyOpacity -composite "$output"
     
     # # Clean up temporary files
-    rm -f "${TMPDIR}/circle_mask.png" "${TMPDIR}/temp_resize.png"
+    rm -f "${GEN_TMPDIR}/circle_mask.png" "${GEN_TMPDIR}/temp_resize.png"
 }
 
 generate_resource() {

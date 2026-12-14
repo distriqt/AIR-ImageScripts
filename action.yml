@@ -8,10 +8,12 @@ branding:
 inputs:
   source-dir:
     description: Source image directory, relative to the workspace or absolute.
-    required: true
+    required: false
+    default: resources/icons-src
   output-dir:
-    description: Output directory, relative to the workspace or absolute.
-    default: icons-out
+    description: Output directory for generated assets (for example, your app src directory), relative to the workspace or absolute.
+    required: false
+    default: src
   asset-version:
     description: 'AIR asset format: 51.5 for AIR 51.5+, or legacy for earlier SDKs.'
     default: '51.5'
@@ -100,7 +102,7 @@ runs:
           exit 1
         fi
         if [[ ! -d "$SOURCE_DIR" ]]; then
-          echo "::error::Source image directory does not exist."
+          echo "::error::Source image directory does not exist: $SOURCE_DIR"
           exit 1
         fi
         source_dir=$(cd "$SOURCE_DIR" && pwd -P)
@@ -111,9 +113,14 @@ runs:
           exit 1
         fi
 
-        staging_dir=$(mktemp -d "$RUNNER_TEMP/air-icons.XXXXXX")
-        trap 'rm -rf "$staging_dir"' EXIT
-        args=(--source "$source_dir" --output "$staging_dir" --asset-version "$ASSET_VERSION")
+        work_dir=$(mktemp -d "$RUNNER_TEMP/air-icons.XXXXXX")
+        trap 'chmod -R u+w "$work_dir" 2>/dev/null || true; rm -rf "$work_dir"' EXIT
+        work_source="$work_dir/source"
+        staging_dir="$work_dir/output"
+        mkdir -p "$work_source" "$staging_dir"
+        cp -R "$source_dir/." "$work_source/"
+
+        args=(--source "$work_source" --output "$staging_dir" --asset-version "$ASSET_VERSION")
         options=(foreground background monochrome icon dark alt launch color)
         values=("$FOREGROUND" "$BACKGROUND" "$MONOCHROME" "$ICON" "$DARK" "$ALT" "$LAUNCH" "$COLOR")
         for index in "${!options[@]}"; do
@@ -139,5 +146,6 @@ runs:
         done
         [[ $(magick identify -format '%wx%h' "$staging_dir/icons/icon1024x1024.png") == 1024x1024 ]]
         [[ $(magick identify -format '%wx%h' "$staging_dir/res/mipmap-mdpi/icon.png") == 48x48 ]]
+        rm -rf "$output_dir/LaunchScreen.storyboardc"
         cp -R "$staging_dir/." "$output_dir/"
         printf 'output-dir=%s\n' "$output_dir" >> "$GITHUB_OUTPUT"
